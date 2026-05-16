@@ -1,3 +1,44 @@
+# Smart DSU (sDSU) Longitudinal Control Patch for sunnypilot v0.10.1
+
+**Vehicle:** 2016 Toyota Prius (TSS-P) with Smart DSU installed
+**Base:** sunnypilot v0.10.1 `staging-tici`
+**Device:** comma three
+
+## What this fork does
+
+sunnypilot v0.10.1 removed Smart DSU support that was present in earlier versions. This fork re-enables it with a single patch to `opendbc_repo/opendbc/car/toyota/interface.py`.
+
+The patch:
+- Detects the Smart DSU via the `0x2FF` CAN fingerprint
+- Sets `alphaLongitudinalAvailable = True` so the Alpha Longitudinal toggle appears in settings
+- When Alpha Longitudinal is enabled, grants openpilot full longitudinal (gas/brake) control by clearing the `STOCK_LONGITUDINAL` safety flag
+- Sets `minEnableSpeed = -1` to allow engagement at any speed
+
+## Installation
+
+```
+https://installer.comma.ai/samcooler/staging-tici
+```
+
+After install, enable **Alpha Longitudinal** in Settings > Toggles.
+
+## Diff
+
+Only one file is changed (`opendbc_repo/opendbc/car/toyota/interface.py`), adding 9 lines to `_get_params_sp()`:
+
+```python
+# Detect smartDSU, which intercepts ACC_CMD from the DSU allowing openpilot to send it
+use_sdsu = 0x2FF in fingerprint[0]
+if use_sdsu:
+    stock_cp.alphaLongitudinalAvailable = True
+    stock_cp.minEnableSpeed = -1.
+    if alpha_long:
+        stock_cp.openpilotLongitudinalControl = True
+        stock_cp.safetyConfigs[0].safetyParam &= ~ToyotaSafetyFlags.STOCK_LONGITUDINAL.value
+```
+
+---
+
 ![](https://user-images.githubusercontent.com/47793918/233812617-beab2e71-57b9-479e-8bff-c3931347ca40.png)
 
 ## 🌞 What is sunnypilot?
