@@ -157,6 +157,15 @@ class CarInterface(CarInterfaceBase):
     if candidate in UNSUPPORTED_DSU_CAR:
       ret.safetyParam |= ToyotaSafetyFlagsSP.UNSUPPORTED_DSU
 
+    # Detect smartDSU, which intercepts ACC_CMD from the DSU allowing openpilot to send it
+    use_sdsu = 0x2FF in fingerprint[0]
+    if use_sdsu:
+      stock_cp.alphaLongitudinalAvailable = True
+      stock_cp.minEnableSpeed = -1.
+      if alpha_long:
+        stock_cp.openpilotLongitudinalControl = True
+        stock_cp.safetyConfigs[0].safetyParam &= ~ToyotaSafetyFlags.STOCK_LONGITUDINAL.value
+
     if candidate in (CAR.TOYOTA_WILDLANDER, ):
       stock_cp.lateralTuning.init('pid')
       stock_cp.lateralTuning.pid.kiBP = [0.0]
